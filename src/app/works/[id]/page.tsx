@@ -2,19 +2,20 @@ import { client } from '@/libs/client';
 import { Work } from '@/types/microcms';
 import Link from 'next/link';
 import styles from './page.module.css';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { getWorkSlug, toWorkKey } from '@/libs/slug';
 import { extractYouTubeId, getYouTubeThumbnail } from '@/libs/thumbnail';
 
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-    const { contents } = await client.getList<Work>({
+    const contents = await client.getAllContents<Work>({
         endpoint: 'works',
-        queries: { filters: 'publishedAt[exists]' },
+        queries: { fields: 'title,slug', filters: 'publishedAt[exists]' },
     });
 
     return contents.map((work) => ({
-        id: work.title,
+        id: getWorkSlug(work),
     }));
 }
 
@@ -24,15 +25,27 @@ type Props = {
 
 export default async function WorkPage({ params }: Props) {
     const { id } = await params;
-    const { contents } = await client.getList<Work>({
+    const decoded = decodeURIComponent(id);
+    const key = toWorkKey(decoded);
+    const contents = await client.getAllContents<Work>({
         endpoint: 'works',
-        queries: { filters: `title[equals]${decodeURIComponent(id)}` },
+        queries: { filters: 'publishedAt[exists]' },
     });
 
-    const work = contents[0];
+    // 1. microCMS の slug 欄と完全一致
+    // 2. タイトルと区切り無視で一致（自動スラッグ・旧URLの空白入り/空白なし）
+    const work =
+        contents.find((w) => w.slug?.trim() === decoded) ??
+        contents.find((w) => toWorkKey(w.title) === key);
 
     if (!work) {
         return notFound();
+    }
+
+    // 正規URL以外（旧形式・slug 設定前のURL）で来た場合は恒久リダイレクト
+    const slug = getWorkSlug(work);
+    if (decoded !== slug) {
+        permanentRedirect(`/works/${encodeURIComponent(slug)}`);
     }
 
     return (

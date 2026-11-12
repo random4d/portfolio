@@ -1,6 +1,7 @@
 import styles from './About.module.css';
 import { About as AboutType, Performance, Exhibition } from '@/types/microcms';
 import Link from 'next/link';
+import { getWorkSlug } from '@/libs/slug';
 
 type Props = {
     data: AboutType;
@@ -105,7 +106,7 @@ const About = ({ data, exhibitions, performances }: Props) => {
                                         </div>
                                         {exh.works_link && (
                                             <Link
-                                                href={`/works/${exh.works_link.title}`}
+                                                href={`/works/${getWorkSlug(exh.works_link)}`}
                                                 className={styles.entryWorkLink}
                                             >
                                                 View work →
@@ -150,7 +151,7 @@ const About = ({ data, exhibitions, performances }: Props) => {
                                         </div>
                                         {perf.works_link && (
                                             <Link
-                                                href={`/works/${perf.works_link.title}`}
+                                                href={`/works/${getWorkSlug(perf.works_link)}`}
                                                 className={styles.entryWorkLink}
                                             >
                                                 View work →

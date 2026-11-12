@@ -6,6 +6,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import styles from './Projects.module.css';
 import { Work } from '@/types/microcms';
 import { resolveThumbnailUrl } from '@/libs/thumbnail';
+import { getWorkSlug } from '@/libs/slug';
 
 type Props = {
     projects: Work[];
@@ -89,7 +90,7 @@ const Projects = ({ projects }: Props) => {
                         const thumbUrl = resolveThumbnailUrl(project);
                         return (
                         <div key={project.id} className={styles.card}>
-                            <Link href={`/works/${project.title}`} className={styles.cardLink}>
+                            <Link href={`/works/${getWorkSlug(project)}`} className={styles.cardLink}>
                                 <div className={styles.image}>
                                     {thumbUrl ? (
                                         /* eslint-disable-next-line @next/next/no-img-element */

@@ -8,6 +8,7 @@ export type Tag = {
 export type Work = {
     id: string;
     title: string;
+    slug?: string; // URL 用（空ならタイトルから自動生成）
     content: string; // Rich Editor HTML
     thumbnail?: MicroCMSImage;
     tags: Tag[];

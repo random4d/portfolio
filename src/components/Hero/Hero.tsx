@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DraggableWindow } from '../DraggableWindow';
 import { Work } from '@/types/microcms';
+import { getWorkSlug } from '@/libs/slug';
 import styles from './Hero.module.css';
 import GLSLCanvas from '../GLSLCanvas/GLSLCanvas';
 import { shaders } from '../GLSLCanvas/shaders';
@@ -109,7 +110,7 @@ const Hero = ({ works }: Props) => {
                 <p className={styles.mobileSubtitle}>Creative Developer</p>
                 <div className={styles.mobileWorks}>
                     {works.slice(0, 3).map((work) => (
-                        <Link key={work.id} href={`/works/${work.title}`} className={styles.mobileWorkCard}>
+                        <Link key={work.id} href={`/works/${getWorkSlug(work)}`} className={styles.mobileWorkCard}>
                             {work.thumbnail?.url && (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
@@ -135,7 +136,7 @@ const Hero = ({ works }: Props) => {
                     zIndex={item.style.zIndex as number}
                 >
                     <Link
-                        href={`/works/${item.work.title}`}
+                        href={`/works/${getWorkSlug(item.work)}`}
                         className={styles.floatingWindow}
                         style={{
                             position: 'relative',
