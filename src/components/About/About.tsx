@@ -7,19 +7,23 @@ type Props = {
     data: AboutType;
     exhibitions: Exhibition[];
     performances: Performance[];
+    logYears: number[];
 };
+
+// サーバーのタイムゾーン（Vercel は UTC）に左右されないよう、日本時間で固定する
+const dateFormatter = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+});
 
 const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
-    const year = d.getFullYear();
-    const month = (d.getMonth() + 1).toString().padStart(2, '0');
-    const day = d.getDate().toString().padStart(2, '0');
-    return `${year}.${month}.${day}`;
+    return dateFormatter.format(d).replaceAll('/', '.');
 };
-
-const LOG_YEARS = [2025, 2024, 2023, 2022, 2021, 2020];
 
 /** Split rich HTML by <h1> tags into labeled sections */
 const parseContentSections = (html: string): { label: string; html: string }[] => {
@@ -36,7 +40,7 @@ const parseContentSections = (html: string): { label: string; html: string }[] =
     return sections;
 };
 
-const About = ({ data, exhibitions, performances }: Props) => {
+const About = ({ data, exhibitions, performances, logYears }: Props) => {
     if (!data) {
         return (
             <section className={styles.about}>
@@ -167,7 +171,7 @@ const About = ({ data, exhibitions, performances }: Props) => {
                     <section className={styles.section}>
                         <span className={styles.sectionLabel}>LOG</span>
                         <div className={styles.yearTags}>
-                            {LOG_YEARS.map((year) => (
+                            {logYears.map((year) => (
                                 <Link key={year} href={`/?tag=${year}`} className={styles.yearTag}>
                                     {year}
                                 </Link>
