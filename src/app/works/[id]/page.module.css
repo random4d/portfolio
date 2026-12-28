@@ -113,10 +113,6 @@
     margin: 2rem 0;
 }
 
-.related {
-    margin-top: 4rem;
-}
-
 @media (max-width: 768px) {
     .title {
         font-size: 1.75rem;

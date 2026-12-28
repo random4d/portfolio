@@ -23,7 +23,7 @@ export default async function AboutPage() {
         queries: { limit: 100, filters: 'publishedAt[exists]' }
     });
 
-    // タグのリンク先（トップの ?tag=）が空にならないよう、トップと同じ公開作品からタグを作る
+    // LOG のリンク先（トップの ?tag=<年>）が空にならないよう、トップと同じ公開作品の年タグだけを出す
     const works = await getPublishedWorks();
     const tagNames = works.flatMap((work) => work.tags?.map((tag) => tag.name) ?? []);
     const logYears = [...new Set(tagNames)]
@@ -39,7 +39,6 @@ export default async function AboutPage() {
                 exhibitions={exhibitionData.contents}
                 performances={performanceData.contents}
                 logYears={logYears}
-                works={works}
             />
         </main>
     );
