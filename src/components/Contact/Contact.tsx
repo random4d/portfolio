@@ -7,6 +7,10 @@ const Contact = () => {
                 <div className={styles.content}>
                     <span className={styles.label}>CONTACT</span>
                     <h2 className={styles.title}>Get in Touch</h2>
+                    <div className={styles.guide}>
+                        <p>展示、トーク、ワークショップ、パフォーマンスのご相談を受け付けています。</p>
+                        <p>Available for exhibitions, talks, workshops and performances.</p>
+                    </div>
                     <div className={styles.links}>
                         <a href="mailto:nyagaiworks@gmail.com" className={styles.linkRow}>
                             <span className={styles.linkLabel}>Email</span>

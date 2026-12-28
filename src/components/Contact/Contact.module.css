@@ -23,6 +23,17 @@
     margin-bottom: 3rem;
 }
 
+.guide {
+    font-size: 0.9375rem;
+    color: var(--text-secondary);
+    line-height: 1.9;
+    margin-bottom: 2rem;
+}
+
+.guide p {
+    margin: 0;
+}
+
 .links {
     display: flex;
     flex-direction: column;

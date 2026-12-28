@@ -4,6 +4,7 @@ import Link from 'next/link';
 import styles from './page.module.css';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getWorkSlug, toWorkKey } from '@/libs/slug';
+import { embedVideoLinks } from '@/libs/embeds';
 import { extractYouTubeId, getYouTubeThumbnail } from '@/libs/thumbnail';
 
 export const revalidate = 60;
@@ -48,6 +49,8 @@ export default async function WorkPage({ params }: Props) {
         permanentRedirect(`/works/${encodeURIComponent(slug)}`);
     }
 
+    const content = await embedVideoLinks(work.content ?? '');
+
     return (
         <article className={styles.article}>
             <div className="container">
@@ -85,7 +88,7 @@ export default async function WorkPage({ params }: Props) {
 
                 <div
                     className={styles.content}
-                    dangerouslySetInnerHTML={{ __html: work.content }}
+                    dangerouslySetInnerHTML={{ __html: content }}
                 />
             </div>
         </article>
