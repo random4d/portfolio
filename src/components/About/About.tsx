@@ -128,7 +128,7 @@ const About = ({ data, exhibitions, performances, logYears }: Props) => {
                             <span className={styles.sectionLabel}>PERFORMANCE</span>
                             <ul className={styles.entryList}>
                                 {sortedPerformances.map((perf) => (
-                                    <li key={perf.id} className={styles.entry}>
+                                    <li key={perf.id} className={`${styles.entry} ${styles.performance}`}>
                                         <span className={styles.entryDate}>
                                             {formatDate(perf.event_date)}
                                         </span>
@@ -184,7 +184,7 @@ const About = ({ data, exhibitions, performances, logYears }: Props) => {
                         <section key={i} className={styles.section}>
                             <span className={styles.sectionLabel}>{sec.label.toUpperCase()}</span>
                             <div
-                                className={styles.bioContent}
+                                className={`${styles.bioContent} ${styles.textList}`}
                                 dangerouslySetInnerHTML={{ __html: sec.html }}
                             />
                         </section>
