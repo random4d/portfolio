@@ -7,22 +7,22 @@ import styles from './Projects.module.css';
 import { Work } from '@/types/microcms';
 import { resolveThumbnailUrl } from '@/libs/thumbnail';
 import { getWorkSlug } from '@/libs/slug';
-import { getTagHref, isSameTag, isYearTag } from '@/libs/tags';
+import { getTagHref, isGenreTag, isSameTag } from '@/libs/tags';
 
 type Props = {
     projects: Work[];
 };
 
-const FIXED_TAGS = ['featured', 'media_art', 'VJ'];
+const FIXED_TAGS = ['media_art', 'VJ'];
 
-/** 絞り込みに並べるタグ。いつもの3つの後ろに、年以外のタグを作品の多い順で続ける */
+/** 絞り込みに並べるタグ。作品ジャンルだけを、いつもの2つの後ろに作品の多い順で続ける */
 const getFilterTags = (projects: Work[]) => {
     const counts = new Map<string, number>();
-    for (const tag of projects.flatMap(project => project.tags ?? [])) {
+    for (const tag of projects.flatMap(project => project.tags ?? []).filter(isGenreTag)) {
         counts.set(tag.name, (counts.get(tag.name) ?? 0) + 1);
     }
     const otherTags = [...counts.keys()]
-        .filter(name => !isYearTag(name) && !FIXED_TAGS.some(fixed => isSameTag(fixed, name)))
+        .filter(name => !FIXED_TAGS.some(fixed => isSameTag(fixed, name)))
         .sort((a, b) => counts.get(b)! - counts.get(a)! || a.localeCompare(b));
     return [...FIXED_TAGS, ...otherTags];
 };
@@ -55,10 +55,13 @@ const Projects = ({ projects }: Props) => {
             .sort(byDateDesc);
     }, [projects, effectiveFilterTag]);
 
-    // 年は絞り込みに並べないが、年で絞っているあいだは選択中として出す
+    // 年や所属などは絞り込みに並べないが、それで絞っているあいだは選択中として出す
     const filterTags = getFilterTags(projects);
-    if (effectiveFilterTag && isYearTag(effectiveFilterTag)) {
-        filterTags.push(effectiveFilterTag);
+    const activeTag = effectiveFilterTag && projects
+        .flatMap(project => project.tags ?? [])
+        .find(tag => isSameTag(tag.name, effectiveFilterTag));
+    if (activeTag && !isGenreTag(activeTag)) {
+        filterTags.push(activeTag.name);
     }
 
     // ページを読み直さずに URL だけを書き換える。useSearchParams が追従し、戻る・共有もそのまま効く
