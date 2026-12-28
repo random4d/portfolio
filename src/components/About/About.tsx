@@ -40,6 +40,14 @@ const parseContentSections = (html: string): { label: string; html: string }[] =
     return sections;
 };
 
+const CAT_ICON = '<img src="/cat-icon.png" alt="ねこのアイコン" width="384" height="384">';
+
+/** 本文の先頭にある名前の見出しの隣に、アイコンを並べる */
+const addIcon = (html: string) =>
+    html.replace(/^\s*(<h2[^>]*>.*?<\/h2>)?/i, (_, name = '') =>
+        `<div class="${styles.profile}">${name}${CAT_ICON}</div>`
+    );
+
 const About = ({ data, exhibitions, performances, logYears }: Props) => {
     if (!data) {
         return (
@@ -77,7 +85,7 @@ const About = ({ data, exhibitions, performances, logYears }: Props) => {
                         <span className={styles.sectionLabel}>BIOGRAPHY</span>
                         <div
                             className={styles.bioContent}
-                            dangerouslySetInnerHTML={{ __html: data.content || '' }}
+                            dangerouslySetInnerHTML={{ __html: addIcon(data.content || '') }}
                         />
                     </section>
 

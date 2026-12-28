@@ -65,6 +65,23 @@
     margin: 1.25rem 0 0.5rem;
 }
 
+.profile {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.profile h2 {
+    margin: 0;
+}
+
+.profile img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+}
+
 .bioContent p {
     margin: 0 0 1rem;
 }
@@ -216,6 +233,11 @@ a.entryTitle:hover {
 
     .bioContent h1 {
         font-size: 1.375rem;
+    }
+
+    .profile img {
+        width: 64px;
+        height: 64px;
     }
 
     /* 1 行目に日付と View work、2 行目に題名 */
