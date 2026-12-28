@@ -54,3 +54,26 @@ export const embedVideoLinks = async (html: string): Promise<string> => {
     );
     return html.replace(LINK_PARAGRAPH, () => replacements.shift()!);
 };
+
+// microCMS の埋め込みと createPlayer が出す、iframe 1 つだけの枠
+const PLAYER = /<div style="[^"]*">\s*<iframe[^>]*\ssrc="([^"]+)"[^>]*><\/iframe>\s*<\/div>/g;
+
+/**
+ * 最初の映像を本文から抜き出す。同じ映像のプレーヤーと、URL だけの段落も本文から外す。
+ * embedVideoLinks を通したあとの HTML に使う
+ */
+export const extractLeadVideo = (html: string): { player: string | null; content: string } => {
+    const isSame = (url: string, id?: string) => VIDEO_HOST.test(url) && extractVideo(url)?.id === id;
+    const lead = [...html.matchAll(PLAYER)].find(([, src]) => VIDEO_HOST.test(src) && extractVideo(src));
+    if (!lead) return { player: null, content: html };
+
+    const id = extractVideo(lead[1])?.id;
+    return {
+        player: lead[0],
+        content: html
+            .replace(PLAYER, (player, src) => (isSame(src, id) ? '' : player))
+            .replace(LINK_PARAGRAPH, (paragraph, url, text) =>
+                text.trim() === url && isSame(url, id) ? '' : paragraph
+            ),
+    };
+};

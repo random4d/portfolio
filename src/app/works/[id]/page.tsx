@@ -2,10 +2,10 @@ import Link from 'next/link';
 import styles from './page.module.css';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getWorkSlug, toWorkKey } from '@/libs/slug';
-import { embedVideoLinks } from '@/libs/embeds';
+import { embedVideoLinks, extractLeadVideo } from '@/libs/embeds';
+import { formatCredits, removeEmptyParagraphs, removeImage } from '@/libs/richText';
 import { getTagHref } from '@/libs/tags';
 import { getPublishedWorks } from '@/libs/works';
-import { extractYouTubeId, getYouTubeThumbnail } from '@/libs/thumbnail';
 
 export const revalidate = 60;
 
@@ -44,47 +44,51 @@ export default async function WorkPage({ params }: Props) {
         permanentRedirect(`/works/${encodeURIComponent(slug)}`);
     }
 
-    const content = await embedVideoLinks(work.content ?? '');
+    // 先頭に置くのは 1 つだけ。映像があれば映像、なければサムネイル画像にし、本文の同じものは外す
+    const { player, content: body } = extractLeadVideo(await embedVideoLinks(work.content ?? ''));
+    const thumbnail = player ? undefined : work.thumbnail;
+    const isPortrait = thumbnail?.width && thumbnail.height && thumbnail.height > thumbnail.width;
+    const content = formatCredits(
+        removeEmptyParagraphs(thumbnail ? removeImage(body, thumbnail.url) : body)
+    );
 
     return (
         <article className={styles.article}>
             <div className="container">
-                <header className={styles.header}>
-                    {/* Date and ID removed as requested */}
-                    <h1 className={styles.title}>{work.title}</h1>
-                    <div className={styles.tags}>
-                        {work.tags && work.tags.map(tag => (
-                            <Link key={tag.id} href={getTagHref(tag.name)} className={styles.tag}>
-                                {tag.name}
-                            </Link>
-                        ))}
-                    </div>
-                </header>
+                <div className={styles.column}>
+                    <header className={styles.header}>
+                        {/* Date and ID removed as requested */}
+                        <h1 className={styles.title}>{work.title}</h1>
+                        <div className={styles.tags}>
+                            {work.tags && work.tags.map(tag => (
+                                <Link key={tag.id} href={getTagHref(tag.name)} className={styles.tag}>
+                                    {tag.name}
+                                </Link>
+                            ))}
+                        </div>
+                    </header>
 
-                {(() => {
-                    const youtubeId = work.thumbnail ? null : extractYouTubeId(work.content);
-                    const heroUrl = work.thumbnail
-                        ? `${work.thumbnail.url}?w=1200&fm=webp&q=85`
-                        : youtubeId
-                            ? getYouTubeThumbnail(youtubeId)
-                            : null;
-                    if (!heroUrl) return null;
-                    return (
-                        <div className={styles.thumbnailWrapper}>
+                    {player && (
+                        <div className={styles.lead} dangerouslySetInnerHTML={{ __html: player }} />
+                    )}
+                    {thumbnail && (
+                        <div className={styles.lead}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                                src={heroUrl}
+                                src={`${thumbnail.url}?w=1600&fm=webp&q=85`}
                                 alt={work.title}
-                                className={styles.thumbnail}
+                                width={thumbnail.width}
+                                height={thumbnail.height}
+                                className={isPortrait ? styles.portrait : styles.image}
                             />
                         </div>
-                    );
-                })()}
+                    )}
 
-                <div
-                    className={styles.content}
-                    dangerouslySetInnerHTML={{ __html: content }}
-                />
+                    <div
+                        className={styles.content}
+                        dangerouslySetInnerHTML={{ __html: content }}
+                    />
+                </div>
             </div>
         </article>
     );
