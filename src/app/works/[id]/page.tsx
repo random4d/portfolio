@@ -9,6 +9,11 @@ import { getPublishedWorks } from '@/libs/works';
 
 export const revalidate = 60;
 
+// 映像があっても、先頭に写真（サムネイル画像）を置く作品（microCMS の作品 ID）。映像は本文の元の位置に出る
+const PHOTO_LEAD_WORK_IDS = [
+    '7k9pphu0smu6', // Virtual Hallucinogen
+];
+
 export async function generateStaticParams() {
     // 本文と同じ取得結果から作る。別々に取ると、公開直後の作品が 404 のまま書き出されることがある
     const contents = await getPublishedWorks();
@@ -45,7 +50,11 @@ export default async function WorkPage({ params }: Props) {
     }
 
     // 先頭に置くのは 1 つだけ。映像があれば映像、なければサムネイル画像にし、本文の同じものは外す
-    const { player, content: body } = extractLeadVideo(await embedVideoLinks(work.content ?? ''));
+    const html = await embedVideoLinks(work.content ?? '');
+    const leadsWithPhoto = !!work.thumbnail && PHOTO_LEAD_WORK_IDS.includes(work.id);
+    const { player, content: body } = leadsWithPhoto
+        ? { player: null, content: html }
+        : extractLeadVideo(html);
     const thumbnail = player ? undefined : work.thumbnail;
     const isPortrait = thumbnail?.width && thumbnail.height && thumbnail.height > thumbnail.width;
     const content = formatCredits(
