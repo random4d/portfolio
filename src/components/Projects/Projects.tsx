@@ -1,56 +1,46 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import styles from './Projects.module.css';
-import { Work } from '@/types/microcms';
-import { resolveThumbnailUrl } from '@/libs/thumbnail';
-import { getWorkSlug } from '@/libs/slug';
+import WorkCard from './WorkCard';
+import { getTagHref, isFeaturedTag, isSameTag, listTags } from '@/libs/tags';
+import type { WorkSummary } from '@/libs/works';
 
 type Props = {
-    projects: Work[];
+    projects: WorkSummary[]; // 新しい順
 };
 
 const FIXED_TAGS = ['featured', 'media_art', 'VJ'];
 
 const Projects = ({ projects }: Props) => {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const pathname = usePathname();
+    const [showAllTags, setShowAllTags] = useState(false);
 
-    const tagParam = searchParams.get('tag');
+    const tagParam = useSearchParams().get('tag');
     // Default to 'all' when no tag param is set
     const effectiveFilterTag = !tagParam || tagParam === 'all' ? null : tagParam;
+    const isActive = (tagName: string) =>
+        effectiveFilterTag !== null && isSameTag(tagName, effectiveFilterTag);
 
-    const filteredProjects = useMemo(() => {
-        // Sort by `date` field (falls back to publishedAt), newest first
-        const getSortTime = (p: Work) => {
-            const src = p.date || p.publishedAt;
-            return src ? new Date(src).getTime() : 0;
-        };
-        const byDateDesc = (a: Work, b: Work) => getSortTime(b) - getSortTime(a);
+    // 'all' view: featured first (newest first), then others (newest first)
+    const isFeatured = (project: WorkSummary) => project.tags.some(tag => isFeaturedTag(tag.name));
+    const filteredProjects = effectiveFilterTag
+        ? projects.filter(project => project.tags.some(tag => isActive(tag.name)))
+        : [...projects.filter(isFeatured), ...projects.filter(p => !isFeatured(p))];
 
-        if (!effectiveFilterTag) {
-            // 'all' view: featured first (newest first), then others (newest first)
-            const isFeatured = (p: Work) =>
-                p.tags?.some(tag => tag.name.toLowerCase() === 'featured') ?? false;
-            const featured = projects.filter(isFeatured).sort(byDateDesc);
-            const others = projects.filter(p => !isFeatured(p)).sort(byDateDesc);
-            return [...featured, ...others];
-        }
-        return projects
-            .filter(project =>
-                project.tags?.some(tag => tag.name.toLowerCase() === effectiveFilterTag.toLowerCase())
-            )
-            .sort(byDateDesc);
-    }, [projects, effectiveFilterTag]);
+    const otherTags = listTags(projects).filter(
+        tagName => !FIXED_TAGS.some(fixed => isSameTag(fixed, tagName))
+    );
+    // 閉じているときも、選択中のタグだけは見えるようにする
+    const visibleTags = showAllTags ? FIXED_TAGS : [...FIXED_TAGS, ...otherTags.filter(isActive)];
 
-    const handleTagClick = (tagName: string) => {
-        router.push(`${pathname}?tag=${tagName}`, { scroll: false });
+    // URL だけを書き換える。useSearchParams が追従し、戻る・共有もそのまま効く
+    const selectTag = (tagName: string | null) => {
+        window.history.pushState(null, '', tagName ? getTagHref(tagName) : '/');
     };
 
-    if (!projects || projects.length === 0) {
+    if (projects.length === 0) {
         return (
             <section className={styles.projects}>
                 <div className="container">
@@ -60,66 +50,54 @@ const Projects = ({ projects }: Props) => {
         );
     }
 
+    const renderFilter = (label: string, active: boolean, target: string | null) => (
+        <Link
+            key={label}
+            href={target ? getTagHref(target) : '/'}
+            prefetch={false}
+            className={`${styles.filterButton} ${active ? styles.active : ''}`}
+            aria-current={active || undefined}
+            onNavigate={(event) => {
+                event.preventDefault();
+                selectTag(target);
+            }}
+        >
+            {label}
+        </Link>
+    );
+    // 選択中のタグは、もう一度押すと外れる
+    const renderTagFilter = (tagName: string) =>
+        renderFilter(tagName, isActive(tagName), isActive(tagName) ? null : tagName);
+
     return (
         <section className={styles.projects}>
             <div className="container">
                 <div className={styles.sectionHeader}>
                     <span className={styles.sectionTitle}>SELECTED WORKS</span>
+                    <button
+                        type="button"
+                        className={styles.allTagsToggle}
+                        aria-expanded={showAllTags}
+                        aria-controls="all-tags"
+                        onClick={() => setShowAllTags(!showAllTags)}
+                    >
+                        すべてのタグ {showAllTags ? '−' : '+'}
+                    </button>
                 </div>
 
                 <div className={styles.tagFilter}>
-                    <button
-                        className={`${styles.filterButton} ${!effectiveFilterTag ? styles.active : ''}`}
-                        onClick={() => handleTagClick('all')}
-                    >
-                        All
-                    </button>
-                    {FIXED_TAGS.map(tagName => (
-                        <button
-                            key={tagName}
-                            className={`${styles.filterButton} ${effectiveFilterTag === tagName ? styles.active : ''}`}
-                            onClick={() => handleTagClick(tagName)}
-                        >
-                            {tagName}
-                        </button>
-                    ))}
+                    {renderFilter('All', !effectiveFilterTag, null)}
+                    {visibleTags.map(renderTagFilter)}
+                </div>
+
+                <div id="all-tags" className={`${styles.tagFilter} ${styles.allTags}`} hidden={!showAllTags}>
+                    {otherTags.map(renderTagFilter)}
                 </div>
 
                 <div className={styles.grid}>
-                    {filteredProjects.map((project) => {
-                        const thumbUrl = resolveThumbnailUrl(project);
-                        return (
-                        <div key={project.id} className={styles.card}>
-                            <Link href={`/works/${getWorkSlug(project)}`} className={styles.cardLink}>
-                                <div className={styles.image}>
-                                    {thumbUrl ? (
-                                        /* eslint-disable-next-line @next/next/no-img-element */
-                                        <img
-                                            src={thumbUrl}
-                                            alt={project.title}
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                            loading="lazy"
-                                        />
-                                    ) : (
-                                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>NO IMAGE</div>
-                                    )}
-                                </div>
-                                <h3 className={styles.cardTitle}>{project.title}</h3>
-                            </Link>
-                            <div className={styles.tags}>
-                                {project.tags?.map(tag => (
-                                    <button
-                                        key={tag.id}
-                                        className={styles.tagButton}
-                                        onClick={() => handleTagClick(tag.name)}
-                                    >
-                                        {tag.name}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        );
-                    })}
+                    {filteredProjects.map((project) => (
+                        <WorkCard key={project.id} work={project} onSelectTag={selectTag} />
+                    ))}
                 </div>
 
                 {filteredProjects.length === 0 && (

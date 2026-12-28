@@ -1,6 +1,8 @@
 import AboutComponent from '@/components/About/About';
 import { client } from '@/libs/client';
-import { About, Performance, Exhibition, Work } from '@/types/microcms';
+import { getPublishedWorks } from '@/libs/works';
+import { isYearTag } from '@/libs/tags';
+import { About, Performance, Exhibition } from '@/types/microcms';
 
 export const revalidate = 60;
 
@@ -21,14 +23,11 @@ export default async function AboutPage() {
         queries: { limit: 100, filters: 'publishedAt[exists]' }
     });
 
-    // LOG のリンク先（トップの ?tag=<年>）が空にならないよう、トップと同じ条件で取得した作品の年タグだけを出す
-    const worksData = await client.getList<Pick<Work, 'tags'>>({
-        endpoint: 'works',
-        queries: { limit: 30, fields: 'tags', filters: 'publishedAt[exists]' }
-    });
-    const tagNames = worksData.contents.flatMap((work) => work.tags?.map((tag) => tag.name) ?? []);
+    // タグのリンク先（トップの ?tag=）が空にならないよう、トップと同じ公開作品からタグを作る
+    const works = await getPublishedWorks();
+    const tagNames = works.flatMap((work) => work.tags?.map((tag) => tag.name) ?? []);
     const logYears = [...new Set(tagNames)]
-        .filter((name) => /^\d{4}$/.test(name))
+        .filter(isYearTag)
         .map(Number)
         .filter((year) => year >= LOG_START_YEAR)
         .sort((a, b) => b - a);
@@ -40,6 +39,7 @@ export default async function AboutPage() {
                 exhibitions={exhibitionData.contents}
                 performances={performanceData.contents}
                 logYears={logYears}
+                works={works}
             />
         </main>
     );

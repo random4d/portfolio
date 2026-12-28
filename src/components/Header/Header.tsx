@@ -29,7 +29,7 @@ const Header = () => {
                 <nav className={styles.nav}>
                     <Link href="/" className={styles.siteName}>Ayumi Nagai</Link>
                     <div className={styles.links}>
-                        <Link href="/works" className={styles.link}>Works</Link>
+                        <Link href="/" className={styles.link}>Works</Link>
                         <Link href="/about" className={styles.link}>About</Link>
                         <Link href="/contact" className={styles.link}>Contact</Link>
                     </div>
@@ -43,7 +43,7 @@ const Header = () => {
                         <span />
                     </button>
                     <div className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ''}`}>
-                        <Link href="/works" className={styles.mobileLink} onClick={closeMenu}>Works</Link>
+                        <Link href="/" className={styles.mobileLink} onClick={closeMenu}>Works</Link>
                         <Link href="/about" className={styles.mobileLink} onClick={closeMenu}>About</Link>
                         <Link href="/contact" className={styles.mobileLink} onClick={closeMenu}>Contact</Link>
                     </div>

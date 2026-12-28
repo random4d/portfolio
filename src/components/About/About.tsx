@@ -1,13 +1,15 @@
 import styles from './About.module.css';
-import { About as AboutType, Performance, Exhibition } from '@/types/microcms';
+import { About as AboutType, Performance, Exhibition, Work } from '@/types/microcms';
 import Link from 'next/link';
-import { getWorkSlug } from '@/libs/slug';
+import { getTagHref, isFeaturedTag, isYearTag } from '@/libs/tags';
+import { getWorkHref } from '@/libs/works';
 
 type Props = {
     data: AboutType;
     exhibitions: Exhibition[];
     performances: Performance[];
     logYears: number[];
+    works: Work[]; // 公開中の作品
 };
 
 // サーバーのタイムゾーン（Vercel は UTC）に左右されないよう、日本時間で固定する
@@ -40,7 +42,25 @@ const parseContentSections = (html: string): { label: string; html: string }[] =
     return sections;
 };
 
-const About = ({ data, exhibitions, performances, logYears }: Props) => {
+const WorkLink = ({ work }: { work?: Work }) =>
+    work && (
+        <Link href={getWorkHref(work)} className={styles.entryWorkLink}>
+            View work →
+        </Link>
+    );
+
+const EntryTags = ({ tags }: { tags: string[] }) =>
+    tags.length > 0 && (
+        <div className={styles.entryTags}>
+            {tags.map((tag) => (
+                <Link key={tag} href={getTagHref(tag)} prefetch={false} className={styles.entryTag}>
+                    {tag}
+                </Link>
+            ))}
+        </div>
+    );
+
+const About = ({ data, exhibitions, performances, logYears, works }: Props) => {
     if (!data) {
         return (
             <section className={styles.about}>
@@ -53,6 +73,23 @@ const About = ({ data, exhibitions, performances, logYears }: Props) => {
 
     const safeExhibitions = Array.isArray(exhibitions) ? exhibitions : [];
     const safePerformances = Array.isArray(performances) ? performances : [];
+
+    // works_link は非公開の作品も指せる。公開ページがあるものだけリンクにする
+    const findPublished = (linked?: Work) => works.find((work) => work.id === linked?.id);
+
+    const publishedTags = new Set(works.flatMap((work) => work.tags?.map((tag) => tag.name) ?? []));
+
+    // 作品のタグを使い、年だけは作品の制作年ではなく、その展示・ライブの年にする
+    const getEntryTags = (linked: Work | undefined, date: string) => {
+        const work = findPublished(linked);
+        if (!work) return [];
+        const year = formatDate(date).slice(0, 4);
+        const names = work.tags?.map((tag) => tag.name) ?? [];
+        return [
+            ...(publishedTags.has(year) ? [year] : []),
+            ...names.filter((name) => !isYearTag(name) && !isFeaturedTag(name)),
+        ];
+    };
 
     // Sort exhibitions by start_date desc
     const sortedExhibitions = [...safeExhibitions].sort((a, b) => {
@@ -107,15 +144,9 @@ const About = ({ data, exhibitions, performances, logYears }: Props) => {
                                                     {exh.exhibition_title}
                                                 </span>
                                             )}
+                                            <EntryTags tags={getEntryTags(exh.works_link, exh.start_date)} />
                                         </div>
-                                        {exh.works_link && (
-                                            <Link
-                                                href={`/works/${getWorkSlug(exh.works_link)}`}
-                                                className={styles.entryWorkLink}
-                                            >
-                                                View work →
-                                            </Link>
-                                        )}
+                                        <WorkLink work={findPublished(exh.works_link)} />
                                     </li>
                                 ))}
                             </ul>
@@ -152,15 +183,9 @@ const About = ({ data, exhibitions, performances, logYears }: Props) => {
                                                     {perf.description}
                                                 </span>
                                             )}
+                                            <EntryTags tags={getEntryTags(perf.works_link, perf.event_date)} />
                                         </div>
-                                        {perf.works_link && (
-                                            <Link
-                                                href={`/works/${getWorkSlug(perf.works_link)}`}
-                                                className={styles.entryWorkLink}
-                                            >
-                                                View work →
-                                            </Link>
-                                        )}
+                                        <WorkLink work={findPublished(perf.works_link)} />
                                     </li>
                                 ))}
                             </ul>

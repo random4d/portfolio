@@ -23,12 +23,39 @@
     text-decoration: none;
 }
 
+.allTagsToggle {
+    /* 見出しの行の高さを変えずに、押せる範囲だけ広げる */
+    margin: -0.75rem -0.5rem;
+    padding: 0.75rem 0.5rem;
+    background: transparent;
+    border: none;
+    font-family: var(--font-main);
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.allTagsToggle:hover {
+    color: var(--accent-color);
+}
+
 .tagFilter {
     display: flex;
     justify-content: flex-start;
     gap: 0.75rem;
     margin-bottom: 2rem;
     flex-wrap: wrap;
+}
+
+/* 開いたときだけ、いつもの絞り込みのすぐ下に続ける */
+.allTags {
+    margin-top: -1.25rem;
+}
+
+.allTags[hidden] {
+    display: none;
 }
 
 .filterButton {
@@ -46,6 +73,7 @@
 .filterButton:hover {
     border-color: var(--accent-color);
     color: var(--accent-color);
+    opacity: 1;
 }
 
 .filterButton.active {
@@ -94,12 +122,45 @@
 }
 
 .image {
+    position: relative;
     width: 100%;
     height: 240px;
     background: var(--surface-secondary);
     border-radius: 4px;
     overflow: hidden;
     margin-bottom: 0.75rem;
+}
+
+/* 映像は 16:9。枠（高さ 240px）を隙間なく覆う大きさで、画像の上に重ねる */
+.preview {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 427px);
+    aspect-ratio: 16 / 9;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.preview[data-playing] {
+    opacity: 1;
+}
+
+/*
+ * YouTube は再生開始から数秒、題名やボタンを重ねる。
+ * 3 倍の大きさで描かせて縮めると、その表示が目立たない大きさになる
+ */
+.preview iframe {
+    /* 枠の高さに影響させない */
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 300%;
+    height: 300%;
+    transform: scale(calc(1 / 3));
+    transform-origin: 0 0;
+    border: 0;
 }
 
 .content {
@@ -151,6 +212,7 @@
 .tagButton:hover {
     border-color: var(--accent-color);
     color: var(--accent-color);
+    opacity: 1;
 }
 
 .year {
