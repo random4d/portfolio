@@ -153,6 +153,42 @@
     margin-top: 0;
 }
 
+/* 押すまでの静止画。枠の大きさは外側の div が決める */
+.column lite-youtube,
+.column [data-vimeo-src] {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    background: #000 center / cover no-repeat;
+    opacity: 1;
+}
+
+.column lite-youtube::after {
+    display: none;
+}
+
+.column lite-youtube > :global(.lyt-playbtn) {
+    filter: none;
+    opacity: 1;
+}
+
+.column lite-youtube > :global(.lyt-playbtn):focus-visible,
+.column [data-vimeo-src]:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -4px;
+}
+
+.column [data-vimeo-src]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 68px;
+    height: 48px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.75) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 48"><path d="M45 24 27 14v20" fill="white"/></svg>') center / contain;
+}
+
 @media (max-width: 768px) {
     .title {
         font-size: 1.75rem;

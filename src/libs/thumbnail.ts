@@ -1,3 +1,4 @@
+import { getResponsiveImage, ResponsiveImage } from '@/libs/image';
 import { Work } from '@/types/microcms';
 
 /**
@@ -20,17 +21,21 @@ export const getYouTubeThumbnail = (videoId: string): string => {
     return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 };
 
+// カードの枠は 1440px の画面で 419x240。それ以外は今までどおり 600px 幅を使う
+const CARD_WIDTHS = [450, 600];
+export const CARD_SIZES = '(min-width: 1201px) 430px, 600px';
+
 /**
- * Resolve thumbnail URL for a work.
+ * Resolve thumbnail for a work.
  * Priority: uploaded thumbnail → YouTube thumbnail from content → null
  */
-export const resolveThumbnailUrl = (work: Work): string | null => {
+export const resolveThumbnail = (work: Work): ResponsiveImage | null => {
     if (work.thumbnail?.url) {
-        return `${work.thumbnail.url}?w=600&fm=webp&q=80`;
+        return getResponsiveImage(work.thumbnail.url, CARD_WIDTHS, 80);
     }
     const youtubeId = extractYouTubeId(work.content);
     if (youtubeId) {
-        return getYouTubeThumbnail(youtubeId);
+        return { src: getYouTubeThumbnail(youtubeId) };
     }
     return null;
 };

@@ -4,21 +4,20 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import styles from './Projects.module.css';
-import { Work } from '@/types/microcms';
-import { resolveThumbnailUrl } from '@/libs/thumbnail';
-import { getWorkSlug } from '@/libs/slug';
+import { CARD_SIZES } from '@/libs/thumbnail';
+import type { WorkCard } from '@/libs/works';
 import { getTagHref, isGenreTag, isSameTag } from '@/libs/tags';
 
 type Props = {
-    projects: Work[];
+    projects: WorkCard[];
 };
 
 const FIXED_TAGS = ['media_art', 'VJ'];
 
 /** 絞り込みに並べるタグ。作品ジャンルだけを、いつもの2つの後ろに作品の多い順で続ける */
-const getFilterTags = (projects: Work[]) => {
+const getFilterTags = (projects: WorkCard[]) => {
     const counts = new Map<string, number>();
-    for (const tag of projects.flatMap(project => project.tags ?? []).filter(isGenreTag)) {
+    for (const tag of projects.flatMap(project => project.tags).filter(isGenreTag)) {
         counts.set(tag.name, (counts.get(tag.name) ?? 0) + 1);
     }
     const otherTags = [...counts.keys()]
@@ -34,23 +33,20 @@ const Projects = ({ projects }: Props) => {
 
     const filteredProjects = useMemo(() => {
         // Sort by `date` field (falls back to publishedAt), newest first
-        const getSortTime = (p: Work) => {
-            const src = p.date || p.publishedAt;
-            return src ? new Date(src).getTime() : 0;
-        };
-        const byDateDesc = (a: Work, b: Work) => getSortTime(b) - getSortTime(a);
+        const getSortTime = (p: WorkCard) => (p.date ? new Date(p.date).getTime() : 0);
+        const byDateDesc = (a: WorkCard, b: WorkCard) => getSortTime(b) - getSortTime(a);
 
         if (!effectiveFilterTag) {
             // 'all' view: featured first (newest first), then others (newest first)
-            const isFeatured = (p: Work) =>
-                p.tags?.some(tag => tag.name.toLowerCase() === 'featured') ?? false;
+            const isFeatured = (p: WorkCard) =>
+                p.tags.some(tag => tag.name.toLowerCase() === 'featured');
             const featured = projects.filter(isFeatured).sort(byDateDesc);
             const others = projects.filter(p => !isFeatured(p)).sort(byDateDesc);
             return [...featured, ...others];
         }
         return projects
             .filter(project =>
-                project.tags?.some(tag => isSameTag(tag.name, effectiveFilterTag))
+                project.tags.some(tag => isSameTag(tag.name, effectiveFilterTag))
             )
             .sort(byDateDesc);
     }, [projects, effectiveFilterTag]);
@@ -58,7 +54,7 @@ const Projects = ({ projects }: Props) => {
     // 年や所属などは絞り込みに並べないが、それで絞っているあいだは選択中として出す
     const filterTags = getFilterTags(projects);
     const activeTag = effectiveFilterTag && projects
-        .flatMap(project => project.tags ?? [])
+        .flatMap(project => project.tags)
         .find(tag => isSameTag(tag.name, effectiveFilterTag));
     if (activeTag && !isGenreTag(activeTag)) {
         filterTags.push(activeTag.name);
@@ -117,19 +113,24 @@ const Projects = ({ projects }: Props) => {
                 </div>
 
                 <div className={styles.grid}>
-                    {filteredProjects.map((project) => {
-                        const thumbUrl = resolveThumbnailUrl(project);
+                    {filteredProjects.map((project, index) => {
+                        const { thumbnail } = project;
+                        // 最初に見える1段だけ先に読み、残りは近づいてから読む
+                        const isFirstRow = index < 3;
                         return (
                         <div key={project.id} className={styles.card}>
-                            <Link href={`/works/${getWorkSlug(project)}`} className={styles.cardLink}>
+                            <Link href={`/works/${project.slug}`} className={styles.cardLink}>
                                 <div className={styles.image}>
-                                    {thumbUrl ? (
+                                    {thumbnail ? (
                                         /* eslint-disable-next-line @next/next/no-img-element */
                                         <img
-                                            src={thumbUrl}
+                                            sizes={thumbnail.srcSet && CARD_SIZES}
+                                            srcSet={thumbnail.srcSet}
+                                            src={thumbnail.src}
                                             alt={project.title}
                                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                            loading="lazy"
+                                            loading={isFirstRow ? 'eager' : 'lazy'}
+                                            fetchPriority={index === 0 ? 'high' : undefined}
                                         />
                                     ) : (
                                         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>NO IMAGE</div>
@@ -138,7 +139,7 @@ const Projects = ({ projects }: Props) => {
                                 <h3 className={styles.cardTitle}>{project.title}</h3>
                             </Link>
                             <div className={styles.tags}>
-                                {project.tags?.map(tag => (
+                                {project.tags.map(tag => (
                                     <Link
                                         key={tag.id}
                                         href={getTagHref(tag.name)}

@@ -1,3 +1,4 @@
+import { getYouTubeThumbnail } from '@/libs/thumbnail';
 import { extractVideo, fetchOEmbed, Video } from '@/libs/video';
 
 // リンク 1 つだけの段落。前後の空白と改行は無視する
@@ -76,4 +77,58 @@ export const extractLeadVideo = (html: string): { player: string | null; content
                 text.trim() === url && isSame(url, id) ? '' : paragraph
             ),
     };
+};
+
+const escapeAttribute = (value: string) =>
+    value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+
+/** YouTube の 1280px の静止画。古い映像には無いことがあり、そのときは必ずある 480px のものを使う */
+const getYouTubePoster = async (id: string) => {
+    const large = `https://i.ytimg.com/vi_webp/${id}/hq720.webp`;
+    try {
+        const res = await fetch(large, { method: 'HEAD', next: { revalidate: 60 * 60 * 24 } });
+        if (res.ok) return large;
+    } catch {
+        // 下の静止画を使う
+    }
+    return getYouTubeThumbnail(id);
+};
+
+/**
+ * プレーヤーの中身を、静止画と再生ボタンだけにする。本体は押されたときに VideoPlayers が読み込む。
+ * JavaScript が動かないときは、配信元のページへのリンクになる
+ */
+export const deferPlayers = async (html: string): Promise<string> => {
+    const players = await Promise.all(
+        [...html.matchAll(PLAYER)].map(async ([player, src]) => {
+            const video = VIDEO_HOST.test(src) ? extractVideo(src) : null;
+            if (!video) return player;
+
+            const url = new URL(src.replaceAll('&amp;', '&'));
+            const oEmbed = await fetchOEmbed(video);
+            const title = escapeAttribute(oEmbed?.title ?? '');
+            const label = title ? `${title} を再生` : '映像を再生';
+            const poster =
+                video.provider === 'youtube'
+                    ? await getYouTubePoster(video.id)
+                    : // oEmbed の静止画は 295px なので、同じ画像の 1280px を使う
+                      oEmbed?.thumbnail_url?.replace(/-d_\d+(?:x\d+)?/, '-d_1280');
+            const style = poster ? ` style="background-image: url('${escapeAttribute(poster)}')"` : '';
+
+            let placeholder;
+            if (video.provider === 'youtube') {
+                placeholder =
+                    `<lite-youtube videoid="${video.id}" params="${escapeAttribute(url.searchParams.toString())}" title="${title}"${style}>` +
+                    `<a href="https://www.youtube.com/watch?v=${video.id}" class="lyt-playbtn"><span class="lyt-visually-hidden">${label}</span></a>` +
+                    '</lite-youtube>';
+            } else {
+                url.searchParams.set('autoplay', '1');
+                placeholder =
+                    `<a href="https://vimeo.com/${video.id}${video.hash ? `/${video.hash}` : ''}" data-vimeo-src="${escapeAttribute(url.toString())}" ` +
+                    `role="button" aria-label="${label}"${style}></a>`;
+            }
+            return player.replace(/<iframe[\s\S]*<\/iframe>/, () => placeholder);
+        })
+    );
+    return html.replace(PLAYER, () => players.shift()!);
 };

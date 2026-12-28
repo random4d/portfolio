@@ -2,7 +2,11 @@ import Link from 'next/link';
 import styles from './page.module.css';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getWorkSlug, toWorkKey } from '@/libs/slug';
-import { embedVideoLinks, extractLeadVideo } from '@/libs/embeds';
+import 'lite-youtube-embed/src/lite-yt-embed.css';
+import LeadImage from '@/components/LeadImage';
+import VideoPlayers from '@/components/VideoPlayers';
+import { deferPlayers, embedVideoLinks, extractLeadVideo } from '@/libs/embeds';
+import { getColumnImage, optimizeContentImages } from '@/libs/image';
 import { formatCredits, removeEmptyParagraphs, removeImage } from '@/libs/richText';
 import { getTagHref } from '@/libs/tags';
 import { getPublishedWorks } from '@/libs/works';
@@ -57,9 +61,12 @@ export default async function WorkPage({ params }: Props) {
         : extractLeadVideo(html);
     const thumbnail = player ? undefined : work.thumbnail;
     const isPortrait = thumbnail?.width && thumbnail.height && thumbnail.height > thumbnail.width;
-    const content = formatCredits(
-        removeEmptyParagraphs(thumbnail ? removeImage(body, thumbnail.url) : body)
+    const content = await deferPlayers(
+        optimizeContentImages(
+            formatCredits(removeEmptyParagraphs(thumbnail ? removeImage(body, thumbnail.url) : body))
+        )
     );
+    const lead = player && (await deferPlayers(player));
 
     return (
         <article className={styles.article}>
@@ -77,14 +84,13 @@ export default async function WorkPage({ params }: Props) {
                         </div>
                     </header>
 
-                    {player && (
-                        <div className={styles.lead} dangerouslySetInnerHTML={{ __html: player }} />
+                    {lead && (
+                        <div className={styles.lead} dangerouslySetInnerHTML={{ __html: lead }} />
                     )}
                     {thumbnail && (
                         <div className={styles.lead}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={`${thumbnail.url}?w=1600&fm=webp&q=85`}
+                            <LeadImage
+                                {...getColumnImage(thumbnail.url, thumbnail.width)}
                                 alt={work.title}
                                 width={thumbnail.width}
                                 height={thumbnail.height}
@@ -97,6 +103,7 @@ export default async function WorkPage({ params }: Props) {
                         className={styles.content}
                         dangerouslySetInnerHTML={{ __html: content }}
                     />
+                    <VideoPlayers />
                 </div>
             </div>
         </article>

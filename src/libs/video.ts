@@ -21,9 +21,9 @@ export const extractVideo = (html: string | undefined | null): Video | null => {
     return vimeo ? { provider: 'vimeo', id: vimeo[1], hash: vimeo[2] ?? vimeo[3] } : null;
 };
 
-type OEmbed = { width?: number; height?: number };
+type OEmbed = { width?: number; height?: number; title?: string; thumbnail_url?: string };
 
-/** 縦横比を配信元に聞く。非公開などで取れないときは null */
+/** 縦横比、題名、静止画を配信元に聞く。非公開などで取れないときは null */
 export const fetchOEmbed = async ({ provider, id, hash }: Video): Promise<OEmbed | null> => {
     const endpoint =
         provider === 'youtube'
