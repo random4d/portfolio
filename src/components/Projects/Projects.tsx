@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import styles from './Projects.module.css';
+import ClipCard from './ClipCard';
 import { CARD_SIZES } from '@/libs/thumbnail';
 import type { WorkCard } from '@/libs/works';
 import { getTagHref, isGenreTag, isSameTag } from '@/libs/tags';
@@ -118,7 +119,7 @@ const Projects = ({ projects }: Props) => {
                         // 最初に見える1段だけ先に読み、残りは近づいてから読む
                         const isFirstRow = index < 3;
                         return (
-                        <div key={project.id} className={styles.card}>
+                        <ClipCard key={project.id} clip={project.clip}>{(clip) => (<>
                             <Link href={`/works/${project.slug}`} className={styles.cardLink}>
                                 <div className={styles.image}>
                                     {thumbnail ? (
@@ -135,6 +136,7 @@ const Projects = ({ projects }: Props) => {
                                     ) : (
                                         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>NO IMAGE</div>
                                     )}
+                                    {clip}
                                 </div>
                                 <h3 className={styles.cardTitle}>{project.title}</h3>
                             </Link>
@@ -151,7 +153,7 @@ const Projects = ({ projects }: Props) => {
                                     </Link>
                                 ))}
                             </div>
-                        </div>
+                        </>)}</ClipCard>
                         );
                     })}
                 </div>

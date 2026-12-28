@@ -1,4 +1,5 @@
 import { client } from '@/libs/client';
+import { getClipUrl } from '@/libs/clips';
 import { ResponsiveImage } from '@/libs/image';
 import { getWorkSlug } from '@/libs/slug';
 import { resolveThumbnail } from '@/libs/thumbnail';
@@ -17,6 +18,7 @@ export type WorkCard = {
     slug: string;
     title: string;
     thumbnail: ResponsiveImage | null;
+    clip?: string;
     tags: Pick<Tag, 'id' | 'name'>[];
     date?: string;
 };
@@ -27,6 +29,7 @@ export const toWorkCard = (work: Work): WorkCard => ({
     slug: getWorkSlug(work),
     title: work.title,
     thumbnail: resolveThumbnail(work),
+    clip: getClipUrl(getWorkSlug(work)),
     tags: (work.tags ?? []).map(({ id, name }) => ({ id, name })),
     date: work.date || work.publishedAt,
 });

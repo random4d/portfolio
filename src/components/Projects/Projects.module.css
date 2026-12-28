@@ -101,6 +101,21 @@
     border-radius: 4px;
     overflow: hidden;
     margin-bottom: 0.75rem;
+    position: relative;
+}
+
+/* 映像は再生が始まるまで見せず、下の画像を出しておく */
+.clip {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+}
+
+.clipPlaying {
+    opacity: 1;
 }
 
 .content {
