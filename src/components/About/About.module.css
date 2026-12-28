@@ -140,6 +140,12 @@
     min-width: 0;
 }
 
+/* Performance は題名と説明を必ず 2 行に分ける */
+.performance .entryBody {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
 .entryTitle {
     font-size: 0.9375rem;
     line-height: 1.5;
